@@ -2,14 +2,14 @@
 Convert raw audio into cached log-mel spectrograms.
 
 Usage (run from the repo root):
-    python -m src.data.preprocess --dataset fma --limit 200    # smoke test (writes to *_smoke folder)
-    python -m src.data.preprocess --dataset fma                # full fma_small
-    python -m src.data.preprocess --dataset gtzan              # Hip-Hop / Pop / Rock only (run AFTER fma)
+    python -m src.preprocess --dataset fma --limit 200    # smoke test (writes to *_smoke folder)
+    python -m src.preprocess --dataset fma                # full fma_small
+    python -m src.preprocess --dataset gtzan              # Hip-Hop / Pop / Rock only (run AFTER fma)
 
 Expected layout:
-    data/raw_data/fma_small/000/000002.mp3 ...
-    data/raw_data/fma_metadata/tracks.csv
-    data/raw_data/gtzan/.../hiphop/hiphop.00000.wav ...
+    data/raw/fma_small/000/000002.mp3 ...
+    data/raw/fma_metadata/tracks.csv
+    data/raw/gtzan/.../hiphop/hiphop.00000.wav ...
 
 Outputs (in data/spectrograms/):
     {train,val,test}_x.npy    (N, 128, 1292) float16, un-normalized dB
@@ -20,7 +20,9 @@ Outputs (in data/spectrograms/):
     gtzan_{x,y,ids}.npy       same format, for the cross-dataset test
 
 The script is resumable: work is saved in shards of 500 clips, and finished shards
-are skipped if you rerun the same command after a crash or disconnect.
+are skipped if you rerun the same command after a crash or disconnect. Pass
+--delete_shards to remove a split's shards once they are merged (saves ~2.6 GB on Drive,
+but a rerun then starts that split from scratch).
 """
 import argparse
 import json
@@ -199,6 +201,16 @@ def report(out_dir, name, genre_names):
 # --------------------------------------------------------------------------
 # Dataset-level drivers
 # --------------------------------------------------------------------------
+def get_shard_dir(args, out_dir):
+    """Smoke runs with different --limit values get separate shard folders, so stale shards are never reused."""
+    return out_dir / (f"shards_limit{args.limit}" if args.limit else "shards")
+
+
+def delete_shards(shard_dir, prefix):
+    for p in shard_dir.glob(f"{prefix}_*.npz"):
+        p.unlink()
+
+
 def run_fma(args, out_dir):
     raw = Path(args.raw_dir)
     table = load_fma_table(raw)
@@ -206,6 +218,7 @@ def run_fma(args, out_dir):
     genre_names = list(label_map)
     audio_dir = raw / "fma_small"
     dropped = []
+    shard_dir = get_shard_dir(args, out_dir)
 
     for fma_split, name in FMA_SPLITS.items():
         rows = table[table["split"] == fma_split]
@@ -213,8 +226,10 @@ def run_fma(args, out_dir):
             rows = rows.sample(n=min(args.limit, len(rows)), random_state=0).sort_index()
         items = [(tid, fma_path(audio_dir, tid), label_map[g]) for tid, g in rows["genre"].items()]
         print(f"\n[{name}] {len(items)} clips")
-        process_items(items, out_dir / "shards", name, args.n_jobs)
-        dropped += [(name, tid, why) for tid, why in merge_shards(out_dir / "shards", name, out_dir, name)]
+        process_items(items, shard_dir, name, args.n_jobs)
+        dropped += [(name, tid, why) for tid, why in merge_shards(shard_dir, name, out_dir, name)]
+        if args.delete_shards:
+            delete_shards(shard_dir, name)
 
     pd.DataFrame(dropped, columns=["split", "track_id", "reason"]).to_csv(out_dir / "dropped.csv", index=False)
     mean, std = compute_stats(out_dir / "train_x.npy")
@@ -232,18 +247,21 @@ def run_gtzan(args, out_dir):
     if missing:
         raise SystemExit(f"{missing} not found in genres.json {genre_names}")
     gtzan_dir = Path(args.gtzan_dir or Path(args.raw_dir) / "gtzan")
-    items, files = [], []
+    # With --limit, take an equal number of clips from each genre so the smoke test covers all three
+    per_genre = -(-args.limit // len(GTZAN_FOLDERS)) if args.limit else None
+    items = []
     for folder, genre in GTZAN_FOLDERS.items():
-        for p in sorted(gtzan_dir.rglob(f"{folder}/*.wav")):
+        for p in sorted(gtzan_dir.rglob(f"{folder}/*.wav"))[:per_genre]:
             items.append((len(items), p, label_map[genre]))
-            files.append((len(items) - 1, str(p)))
     if not items:
         raise SystemExit(f"No GTZAN .wav files found under {gtzan_dir}")
-    if args.limit:
-        items = items[:args.limit]
+    files = [(i, str(p)) for i, p, _ in items]
     print(f"\n[gtzan] {len(items)} clips")
-    process_items(items, out_dir / "shards", "gtzan", args.n_jobs)
-    failed = merge_shards(out_dir / "shards", "gtzan", out_dir, "gtzan")
+    shard_dir = get_shard_dir(args, out_dir)
+    process_items(items, shard_dir, "gtzan", args.n_jobs)
+    failed = merge_shards(shard_dir, "gtzan", out_dir, "gtzan")
+    if args.delete_shards:
+        delete_shards(shard_dir, "gtzan")
     pd.DataFrame(files, columns=["id", "path"]).to_csv(out_dir / "gtzan_files.csv", index=False)
     pd.DataFrame(failed, columns=["track_id", "reason"]).to_csv(out_dir / "gtzan_dropped.csv", index=False)
     print(f"Done. Dropped {len(failed)} clips.")
@@ -253,11 +271,12 @@ def run_gtzan(args, out_dir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", choices=["fma", "gtzan"], required=True)
-    ap.add_argument("--raw_dir", default="data/raw_data")
+    ap.add_argument("--raw_dir", default="data/raw")
     ap.add_argument("--out_dir", default="data/spectrograms")
     ap.add_argument("--gtzan_dir", default=None, help="folder containing hiphop/, pop/, rock/ (searched recursively)")
     ap.add_argument("--genres_file", default="genres.json")
     ap.add_argument("--limit", type=int, default=0, help="smoke test: only N clips per split")
+    ap.add_argument("--delete_shards", action="store_true", help="remove each split's shards after merging")
     ap.add_argument("--n_jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = ap.parse_args()
 
