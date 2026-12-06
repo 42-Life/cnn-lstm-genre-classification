@@ -166,7 +166,8 @@ def fig_confusions(groups, runs_dir, out_dir, key, name, title, row_labels=None,
         ax.set_title(LABELS[m], loc="left", color=INK)
         ax.set_xlabel("Predicted")
     axes[0][0].set_ylabel("True genre")
-    fig.suptitle(title + "  (% of each true genre, rows sum to 100)", x=0.01, ha="left", fontsize=11)
+    fig.suptitle(title + "  (% of each true genre, rows sum to 100)", x=0.01, y=1.06 if len(rows) < 5 else 1.0,
+                 ha="left", fontsize=11)
     save(fig, out_dir, name)
 
 

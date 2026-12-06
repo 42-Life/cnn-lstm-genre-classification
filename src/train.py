@@ -26,6 +26,7 @@ import csv
 import json
 import os
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -210,4 +211,5 @@ def train(args):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)  # show each epoch immediately, even when output goes to a file or Colab
     train(parse_args())
