@@ -22,19 +22,27 @@ class CNN(nn.Module):
     pattern appears (bass vs treble), which matters for genre. Convolutions alone cannot
     tell frequency positions apart once frequency is averaged away.
 
+    pool="all" rebuilds the original design for comparison: the feature map is averaged over
+    frequency AND time (global average pooling), so only 256 values reach the linear layer.
+
     Input (B, 1, 128, T) -> logits (B, n_classes).
     """
 
-    def __init__(self, n_classes=8, n_mels=128, channels=(32, 64, 128, 256), dropout=0.3):
+    def __init__(self, n_classes=8, n_mels=128, channels=(32, 64, 128, 256), dropout=0.3, pool="time"):
         super().__init__()
+        if pool not in ("time", "all"):
+            raise ValueError(f"pool must be 'time' or 'all', got {pool!r}")
+        self.pool = pool
         layers, c_in = [], 1
         for c in channels:
             layers.append(conv_block(c_in, c))
             c_in = c
         self.features = nn.Sequential(*layers)
-        n_freq = n_mels // 2 ** len(channels)
+        n_freq = n_mels // 2 ** len(channels) if pool == "time" else 1
         self.head = nn.Sequential(nn.Flatten(), nn.Dropout(dropout), nn.Linear(c_in * n_freq, n_classes))
 
     def forward(self, x):
         f = self.features(x)          # (B, C, F', T')
+        if self.pool == "all":
+            return self.head(f.mean(dim=(2, 3)))  # average over frequency and time -> (B, C)
         return self.head(f.mean(dim=3))  # average over time -> (B, C, F')

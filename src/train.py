@@ -5,6 +5,7 @@ Usage (from the repo root):
     python -m src.train --model cnn  --data_dir data/spectrograms
     python -m src.train --model lstm --data_dir data/spectrograms --crop_seconds 10
     python -m src.train --model crnn --data_dir data/fake --epochs 3          # quick local test
+    python -m src.train --model cnn  --train_fraction 0.25                    # data-size study
 
 Every model uses the same settings unless you override them: AdamW (lr 1e-3, weight decay
 1e-4), batch size 32, ReduceLROnPlateau on validation loss (factor 0.5, patience 3),
@@ -30,6 +31,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -41,7 +43,8 @@ from src.utils import (append_csv_row, count_params, crop_frames, get_device, lo
 
 # Settings that must match for a resumed run to be the same experiment
 RESUME_KEYS = ["model", "model_kwargs", "crop_seconds", "seed", "batch_size", "lr", "weight_decay",
-               "augment"]
+               "augment", "train_fraction"]
+RESUME_DEFAULTS = {"train_fraction": 1.0}   # runs started before a setting existed used this value
 
 
 def parse_args(argv=None):
@@ -54,6 +57,9 @@ def parse_args(argv=None):
     ap.add_argument("--model_kwargs", type=json.loads, default={},
                     help='JSON passed to the model, e.g. \'{"hidden": 128, "layers": 3}\'')
     ap.add_argument("--crop_seconds", type=float, default=None, help="train/eval on crops this long (default: full 30 s)")
+    ap.add_argument("--train_fraction", type=float, default=1.0,
+                    help="train on this share of the training clips, the same share of every genre "
+                         "(the subset is fixed, so every model and seed sees the same clips)")
     ap.add_argument("--epochs", type=int, default=60, help="maximum epochs")
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -71,7 +77,17 @@ def parse_args(argv=None):
 
 def default_run_name(a):
     secs = f"{a.crop_seconds:g}" if a.crop_seconds else "30"
-    return f"{a.model}_{secs}s_seed{a.seed}"
+    frac = f"_frac{round(100 * a.train_fraction)}" if a.train_fraction < 1 else ""
+    return f"{a.model}_{secs}s{frac}_seed{a.seed}"
+
+
+def balanced_subset(y, fraction, seed=0):
+    """Indices of `fraction` of the clips of every class, chosen with a fixed seed."""
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y)
+    keep = [rng.permutation(np.flatnonzero(y == c))[:max(1, round(fraction * np.sum(y == c)))]
+            for c in np.unique(y)]
+    return torch.from_numpy(np.sort(np.concatenate(keep)))
 
 
 def atomic_save(obj, path):
@@ -98,6 +114,11 @@ def train(args):
 
     # ---- data ----
     x_tr, y_tr, _ = load_split(args.data_dir, "train")
+    if not 0 < args.train_fraction <= 1:
+        raise SystemExit("--train_fraction must be in (0, 1]")
+    if args.train_fraction < 1:
+        keep = balanced_subset(y_tr.numpy(), args.train_fraction)
+        x_tr, y_tr = x_tr[keep], y_tr[keep]
     x_va, y_va, _ = load_split(args.data_dir, "val")
     mean, std = load_stats(args.data_dir)
     frames = crop_frames(args.crop_seconds)
@@ -120,7 +141,8 @@ def train(args):
     start_epoch, best_loss, best_epoch, bad_epochs = 1, float("inf"), 0, 0
     if (run_dir / "last.pt").exists():
         old = load_json(run_dir / "config.json")
-        diff = {k: (old.get(k), config[k]) for k in RESUME_KEYS if old.get(k) != config[k]}
+        diff = {k: (old.get(k, RESUME_DEFAULTS.get(k)), config[k]) for k in RESUME_KEYS
+                if old.get(k, RESUME_DEFAULTS.get(k)) != config[k]}
         if diff:
             raise SystemExit(f"{run_dir} was started with different settings {diff}. "
                              "Use --overwrite or a different --run_name.")
