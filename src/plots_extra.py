@@ -414,8 +414,11 @@ def fig_efficiency(runs, genres, out_dir):
             continue
         ax.errorbar(np.mean(mins), np.mean(f1), xerr=np.std(mins), yerr=np.std(f1, ddof=1) if len(f1) > 1 else None,
                     fmt="o", ms=11, color=COLORS[m], mec="white", mew=2, ecolor=INK2, capsize=3)
+        # CNN and CRNN sit almost on top of each other, so put one label above its dot and one below
+        dy, va = {"cnn": (10, "bottom"), "crnn": (-10, "top")}.get(m, (-4, "top"))
         ax.annotate(f"{LABELS[m]}\n{np.mean(mins):.0f} min / run", (np.mean(mins), np.mean(f1)),
-                    xytext=(10, -4), textcoords="offset points", fontsize=9, color=INK, va="top")
+                    xytext=(-12 if m in ("cnn", "crnn") else 10, dy), textcoords="offset points", fontsize=9,
+                    color=INK, va=va, ha="right" if m in ("cnn", "crnn") else "left")
     ax.set_xscale("log")
     ax.set_ylim(0, 0.7)
     ax.set_xlabel("Total training time per run (minutes, log scale)")
