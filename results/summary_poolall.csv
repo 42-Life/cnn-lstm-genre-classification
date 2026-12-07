@@ -1,0 +1,2 @@
+run,model,train_seconds,eval_seconds,seed,params,best_epoch,test_loss,test_acc,test_macro_f1,fma3_acc,fma3_macro_f1,gtzan3_acc,gtzan3_macro_f1,gtzan8_acc,gtzan_n
+cnn_poolall_30s_seed0,cnn,30,30,0,390856,41,1.3334661722183228,0.55375,0.5454293712059708,0.7633333333333333,0.7609567630611296,0.6166666666666667,0.6006774587251472,0.5333333333333333,300
