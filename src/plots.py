@@ -86,9 +86,10 @@ def save(fig, out_dir, name):
     print(f"  wrote {path}")
 
 
-def bar_labels(ax, bars, values, fmt="{:.2f}"):
-    for b, v in zip(bars, values):
-        ax.annotate(fmt.format(v), (b.get_x() + b.get_width() / 2, b.get_height()),
+def bar_labels(ax, bars, values, errs=None, fmt="{:.2f}"):
+    errs = errs if errs is not None else [0] * len(values)
+    for b, v, e in zip(bars, values, errs):
+        ax.annotate(fmt.format(v), (b.get_x() + b.get_width() / 2, b.get_height() + (e or 0)),
                     xytext=(0, 3), textcoords="offset points", ha="center", va="bottom",
                     fontsize=8, color=INK)
 
@@ -130,7 +131,7 @@ def fig_headline(groups, out_dir):
         errs = [s[1] for s in stats] if len(groups[m]) > 1 else None
         bars = ax.bar(x + (i - (len(ms) - 1) / 2) * width, means, width, yerr=errs, color=COLORS[m],
                       edgecolor="white", linewidth=1.5, label=LABELS[m], capsize=3, ecolor=INK2)
-        bar_labels(ax, bars, means)
+        bar_labels(ax, bars, means, errs)
     ax.set_xticks(x, [t for _, t in metrics])
     ax.set_ylim(0, 1.05)
     ax.set_title("FMA test set (8 genres)", loc="left")
@@ -210,7 +211,7 @@ def fig_generalization(groups, out_dir):
                     linewidth=1.5, capsize=3, ecolor=INK2)
         b2 = ax.bar(i + w / 2, g, w, yerr=ge if many else None, color="white", edgecolor=COLORS[m],
                     hatch="////", linewidth=1.5, capsize=3, ecolor=INK2)
-        bar_labels(ax, list(b1) + list(b2), [f, g])
+        bar_labels(ax, list(b1) + list(b2), [f, g], [fe, ge] if many else None)
     ax.set_xticks(x, [LABELS[m] for m in ms])
     ax.set_ylim(0, 1.08)
     ax.set_ylabel("Accuracy (Hip-Hop / Pop / Rock only)")
