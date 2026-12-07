@@ -123,6 +123,7 @@ Test = the FMA small test split (800 clips, 8 genres; chance = 12.5%). FMA-3 and
 - **Every model drops 18–27 points on GTZAN.** Part of what each model learns is specific to FMA. The CNN drops the least.
 - **Genres:** Hip-Hop (CNN F1 0.80) and Electronic (0.70) are the easiest. Folk (0.28) and Experimental (0.32) are the hardest. On GTZAN, Pop is the most confused genre: the CNN labels 40% of GTZAN Pop clips as Hip-Hop.
 - **Clip length (evaluation only):** with the 30 s models tested on shorter crops, macro-F1 at 5 s falls by about 3 points for the CNN, 8 for the CRNN and 2 for the BiLSTM.
+- **Training-set size (25%, 50%, 100% of the training clips; `data_size.png`):** FMA test accuracy rises from 44.9% to 52.7% for the CNN and from 44.9% to 51.2% for the CRNN, and is still climbing at 100%, so both are data-limited. The BiLSTM barely changes (34.4%, 32.3%, 37.4%), so the CNN-to-BiLSTM gap widens with more data rather than narrowing. More FMA data does not improve GTZAN accuracy (CNN about 61% at every size). The 25% and 50% runs use one seed each (`results/summary_datasize.csv`).
 - **Overfitting is mild for the CNN and CRNN.** Training and validation accuracy stay close, and validation loss levels off rather than rising. The BiLSTM overfits after about 10–18 epochs, which early stopping handles.
 - **Cost:** on a MacBook M3, one BiLSTM run takes about 6 minutes; a CNN or CRNN run takes about 1.5–2 hours.
 
@@ -134,7 +135,7 @@ Test = the FMA small test split (800 clips, 8 genres; chance = 12.5%). FMA-3 and
 | ![Per-genre F1](results/figures/per_genre_f1.png) | ![Where GTZAN clips are predicted](results/figures/gtzan_predictions.png) |
 | ![Training curves](results/figures/training_curves.png) | ![Clip length](results/figures/clip_length.png) |
 
-More figures in `results/figures/`: FMA confusion matrices (`confusion_fma.png`), example spectrograms (`example_spectrograms.png`) and the mean spectrum per genre (`mean_spectrum_by_genre.png`).
+More figures in `results/figures/`: training-set size (`data_size.png`), statistical comparison of the models (`model_differences.png`), per-genre generalization (`generalization_per_genre.png`), the spectrum of each genre in FMA vs GTZAN (`domain_shift_spectra.png`), FMA confusion matrices (`confusion_fma.png`, `confusion_fma_mean.png`), example spectrograms (`example_spectrograms.png`, `example_spectrograms_representative.png`) and the mean spectrum per genre (`mean_spectrum_by_genre.png`). `src/plots_extra.py` draws the extra figures.
 
 ### Limitations
 

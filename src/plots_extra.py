@@ -40,7 +40,7 @@ OVERLAP = ["Hip-Hop", "Pop", "Rock"]       # the genres FMA and GTZAN share
 FMA_COLOR, GTZAN_COLOR = INK, "#c2185b"    # dataset colours (distinct from the model colours)
 CHARTS = ["headline_ci", "model_differences", "confusion_mean", "per_genre_f1_mean",
           "generalization_per_genre", "clip_length_zoom", "training_seeds", "efficiency",
-          "domain_shift", "examples"]
+          "domain_shift", "examples", "data_size"]
 
 
 # ---------------------------------------------------------------------------
@@ -502,6 +502,69 @@ def fig_examples(data_dir, genres, out_dir, n_pool=100):
 
 
 # ---------------------------------------------------------------------------
+# 10. Training-set size
+# ---------------------------------------------------------------------------
+def fig_data_size(results_dir, out_dir):
+    """Accuracy against the number of training clips (25%, 50%, 100% of FMA small), FMA test and GTZAN.
+
+    The 25% and 50% runs (results/summary_datasize.csv) have one seed. At 100% the dot is the mean of the
+    standard 30 s runs and the whisker spans their seeds; the hollow ring marks seed 0 alone.
+    """
+    small, full = results_dir / "summary_datasize.csv", results_dir / "summary.csv"
+    if not small.exists() or not full.exists():
+        print("  skipped data_size: summary_datasize.csv or summary.csv not found")
+        return
+    pts = {}                                              # model -> {fraction: [rows]}
+    for r in read_csv(small):
+        if "_frac" in r["run"]:
+            frac = int(r["run"].split("_frac")[1].split("_")[0]) / 100
+            pts.setdefault(r["model"], {}).setdefault(frac, []).append(r)
+    for r in read_csv(full):
+        if r["eval_seconds"] == 30 and r["run"] == f"{r['model']}_30s_seed{r['seed']}":
+            pts.setdefault(r["model"], {}).setdefault(1.0, []).append(r)
+    pts = {m: v for m, v in pts.items() if len(v) > 1}
+    if not pts:
+        return
+    n_full = 6394
+    panels = [("test_acc", "FMA test, 8 genres", 1 / 8), ("gtzan3_acc", "GTZAN, 3 genres (unseen dataset)", 1 / 3)]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
+    for ax, (key, title, chance) in zip(axes, panels):
+        for m in MODELS:
+            if m not in pts:
+                continue
+            fr = sorted(pts[m])
+            x = [round(f * n_full) for f in fr]
+            vals = [[r[key] for r in pts[m][f]] for f in fr]
+            mean = [np.mean(v) for v in vals]
+            ax.plot(x, mean, "o-", color=COLORS[m], ms=8, mec="white", mew=2, lw=2, label=LABELS[m], zorder=3)
+            for xi, v in zip(x, vals):
+                if len(v) > 1:
+                    ax.plot([xi, xi], [min(v), max(v)], color=COLORS[m], lw=2, alpha=0.5)
+            seed0 = [r[key] for r in pts[m].get(1.0, []) if r["seed"] == 0]
+            if seed0:
+                ax.plot(x[-1], seed0[0], "o", ms=9, mfc="none", mec=COLORS[m], mew=1.5, zorder=4)
+            dy = {"cnn": 7, "crnn": -7}.get(m, 0)       # CNN and CRNN end close together on FMA
+            ax.annotate(f"{mean[-1]:.3f}", (x[-1], mean[-1]), xytext=(10, dy), textcoords="offset points",
+                        va="center", fontsize=9, color=INK)
+        ax.axhline(chance, color=INK2, ls="--", lw=1)
+        ax.text(1599, chance + 0.01, f"chance {chance:.1%}", color=INK2, fontsize=8)
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([1599, 3198, 6394], ["25%\n1,599 clips", "50%\n3,198 clips", "100%\n6,394 clips"])
+        ax.minorticks_off()
+        ax.set_xlim(1300, 8600)
+        ax.set_ylim(0, 0.8)
+        ax.set_ylabel("Accuracy")
+        ax.set_title(title, loc="left")
+        ax.grid(True, color=GRID, linewidth=0.6)
+    axes[0].legend(loc="lower right")
+    fig.suptitle("Accuracy vs. training-set size (training clips; validation and test sets unchanged)",
+                 x=0.01, y=1.03, ha="left", fontsize=11)
+    fig.text(0.01, -0.06, "25% and 50%: one seed each. 100%: mean of 3 seeds (whisker = seed range, ring = seed 0).",
+             color=INK2, fontsize=8)
+    save(fig, out_dir, "data_size.png")
+
+
+# ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs_dir", default="runs")
@@ -518,7 +581,7 @@ def main():
     genres = json.loads(Path(args.genres_file).read_text())
     runs = find_runs(args.runs_dir)
     want = set(args.only or CHARTS)
-    need_runs = want - {"clip_length_zoom", "domain_shift", "examples"}
+    need_runs = want - {"clip_length_zoom", "domain_shift", "examples", "data_size"}
     if need_runs and not runs:
         print(f"No runs with preds_test.npz found in {args.runs_dir}; skipping the figures that need them.")
         want -= need_runs
@@ -543,6 +606,8 @@ def main():
         fig_domain_shift(args.data_dir, genres, out_dir)
     if "examples" in want:
         fig_examples(args.data_dir, genres, out_dir)
+    if "data_size" in want:
+        fig_data_size(results_dir, out_dir)
 
 
 if __name__ == "__main__":
