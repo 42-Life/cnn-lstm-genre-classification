@@ -35,6 +35,7 @@ from src.utils import (append_csv_row, count_params, crop_frames, get_device, lo
 OVERLAP = ["Hip-Hop", "Pop", "Rock"]
 
 
+# Used assistive AI to generate code for the batched prediction loop; verified it is what we wanted before applying.
 @torch.no_grad()
 def predict(model, transform, loader, device, amp=False):
     """Logits (N, C) float32 and labels (N,) on the CPU. Puts model and transform in eval mode."""
@@ -50,6 +51,7 @@ def predict(model, transform, loader, device, amp=False):
     return torch.cat(all_logits), torch.cat(all_y)
 
 
+# Used assistive AI to generate code for loss / accuracy / macro-F1 with sklearn; verified it is what we wanted before applying.
 def basic_metrics(logits, y, n_classes):
     pred = logits.argmax(1).numpy()
     yt = y.numpy()
@@ -75,6 +77,7 @@ def restricted_metrics(logits, y, class_idx):
             "n": int(keep.sum())}, cm
 
 
+# Used assistive AI to generate code for loading a trained model from its checkpoint; verified it is what we wanted before applying.
 def load_run_model(run_dir, n_classes, device):
     cfg = load_json(Path(run_dir) / "config.json")
     model = build_model(cfg["model"], n_classes=n_classes, **cfg.get("model_kwargs", {}))
@@ -136,6 +139,7 @@ def evaluate_run(run_dir, data_dir, eval_crop_seconds=None, batch_size=64, devic
 
 
 def main():
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--run_dir", nargs="+", help="one or more run folders")

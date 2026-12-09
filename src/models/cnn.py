@@ -2,6 +2,7 @@
 import torch.nn as nn
 
 
+# Used assistive AI to generate code for the standard conv -> batch norm -> ReLU -> max pool block; verified it is what we wanted before applying.
 def conv_block(c_in, c_out, pool=(2, 2)):
     return nn.Sequential(
         nn.Conv2d(c_in, c_out, kernel_size=3, padding=1),

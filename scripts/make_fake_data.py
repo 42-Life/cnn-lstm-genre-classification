@@ -41,6 +41,7 @@ def write_split(out_dir, name, labels, frames, rng, id_start):
 
 
 def main():
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out_dir", default="data/fake")
     ap.add_argument("--n_train", type=int, default=128)

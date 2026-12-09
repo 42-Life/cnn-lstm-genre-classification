@@ -3,6 +3,7 @@ from src.models.cnn import CNN
 from src.models.crnn import CRNN
 from src.models.lstm import BiLSTM
 
+# Used assistive AI to generate code for the model registry and build_model factory; verified it is what we wanted before applying.
 MODELS = {"cnn": CNN, "lstm": BiLSTM, "crnn": CRNN}
 
 

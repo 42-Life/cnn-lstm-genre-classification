@@ -93,6 +93,7 @@ def correctness(data, genres, restrict):
             for m, per_seed in data.items()}
 
 
+# Used assistive AI to generate code for per-class F1 from a confusion matrix; verified it is what we wanted before applying.
 def f1_per_class(y, pred, n_classes):
     cm = np.bincount(y * n_classes + pred, minlength=n_classes ** 2).reshape(n_classes, n_classes).astype(float)
     tp = np.diag(cm)
@@ -100,16 +101,19 @@ def f1_per_class(y, pred, n_classes):
     return np.where(prec + rec > 0, 2 * prec * rec / np.maximum(prec + rec, 1e-12), 0.0)
 
 
+# Used assistive AI to generate code for the row-normalized confusion matrix; verified it is what we wanted before applying.
 def rownorm_confusion(y, pred, n_classes):
     cm = np.bincount(y * n_classes + pred, minlength=n_classes ** 2).reshape(n_classes, n_classes).astype(float)
     return cm / np.maximum(cm.sum(1, keepdims=True), 1)
 
 
+# Used assistive AI to generate code for bootstrap resample indices; verified it is what we wanted before applying.
 def boot_indices(n, n_boot, seed=0):
     """Clip indices for n_boot bootstrap resamples. The SAME indices are used for every model (paired)."""
     return np.random.default_rng(seed).integers(0, n, size=(n_boot, n))
 
 
+# Used assistive AI to generate code for dot-plot axis styling; verified it is what we wanted before applying.
 def style_dotplot(ax):
     ax.grid(False)
     ax.xaxis.grid(True, color=GRID, linewidth=0.6)
@@ -216,6 +220,7 @@ def fig_model_differences(runs, genres, out_dir, results_dir, n_boot):
 # ---------------------------------------------------------------------------
 # 3. Confusion matrices and per-genre F1 averaged over seeds
 # ---------------------------------------------------------------------------
+# Used assistive AI to generate code for drawing an annotated heatmap; verified it is what we wanted before applying.
 def draw_matrix(ax, mat, rows, cols, show_rows):
     ax.imshow(mat, cmap=BLUES, vmin=0, vmax=1, aspect="auto")
     for i in range(mat.shape[0]):
@@ -566,6 +571,7 @@ def fig_data_size(results_dir, out_dir):
 
 # ---------------------------------------------------------------------------
 def main():
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs_dir", default="runs")
     ap.add_argument("--results_dir", default="results")

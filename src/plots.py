@@ -45,6 +45,7 @@ plt.rcParams.update({
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
+# Used assistive AI to generate code for reading the results CSV with numeric conversion (read_csv, _num); verified it is what we wanted before applying.
 def read_csv(path):
     with open(path) as f:
         return [{k: _num(v) for k, v in row.items()} for row in csv.DictReader(f)]
@@ -74,11 +75,13 @@ def present(groups):
     return [m for m in MODELS if groups.get(m)]
 
 
+# Used assistive AI to generate code for the mean / standard deviation helper; verified it is what we wanted before applying.
 def mean_std(rows, key):
     v = np.array([r[key] for r in rows], dtype=float)
     return v.mean(), (v.std(ddof=1) if len(v) > 1 else 0.0)
 
 
+# Used assistive AI to generate code for saving and closing figures; verified it is what we wanted before applying.
 def save(fig, out_dir, name):
     path = out_dir / name
     fig.savefig(path)
@@ -86,6 +89,7 @@ def save(fig, out_dir, name):
     print(f"  wrote {path}")
 
 
+# Used assistive AI to generate code for value labels on bar charts; verified it is what we wanted before applying.
 def bar_labels(ax, bars, values, errs=None, fmt="{:.2f}"):
     errs = errs if errs is not None else [0] * len(values)
     for b, v, e in zip(bars, values, errs):
@@ -97,6 +101,7 @@ def bar_labels(ax, bars, values, errs=None, fmt="{:.2f}"):
 # ---------------------------------------------------------------------------
 # Figures
 # ---------------------------------------------------------------------------
+# Used assistive AI to generate code for plotting the training curves; verified it is what we wanted before applying.
 def fig_training_curves(groups, runs_dir, out_dir):
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
     panels = [("train_loss", "Training loss"), ("val_loss", "Validation loss"), ("val_macro_f1", "Validation macro-F1")]
@@ -119,6 +124,7 @@ def fig_training_curves(groups, runs_dir, out_dir):
     save(fig, out_dir, "training_curves.png")
 
 
+# Used assistive AI to generate code for the grouped bar chart of test metrics; verified it is what we wanted before applying.
 def fig_headline(groups, out_dir):
     ms = present(groups)
     metrics = [("test_acc", "Accuracy"), ("test_macro_f1", "Macro-F1")]
@@ -139,6 +145,7 @@ def fig_headline(groups, out_dir):
     save(fig, out_dir, "headline_metrics.png")
 
 
+# Used assistive AI to generate code for the confusion-matrix heatmaps; verified it is what we wanted before applying.
 def fig_confusions(groups, runs_dir, out_dir, key, name, title, row_labels=None, col_labels=None):
     ms = [m for m in present(groups) if (runs_dir / groups[m][0]["run"] / "metrics.json").exists()]
     mats = []
@@ -285,6 +292,7 @@ def results_table(groups, runs_dir, results_dir):
 
 
 def main():
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs_dir", default="runs")
     ap.add_argument("--results_dir", default="results")

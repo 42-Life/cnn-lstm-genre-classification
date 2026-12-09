@@ -17,6 +17,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from src.utils import FULL_FRAMES
 
 
+# Used assistive AI to generate code for loading a cached split from .npy files; verified it is what we wanted before applying.
 def load_split(data_dir, name):
     """Return (x, y, ids) tensors for a split: train, val, test or gtzan."""
     d = Path(data_dir)
@@ -28,11 +29,13 @@ def load_split(data_dir, name):
     return x, y, ids
 
 
+# Used assistive AI to generate code for loading the saved normalization stats; verified it is what we wanted before applying.
 def load_stats(data_dir):
     s = np.load(Path(data_dir) / "stats.npz")
     return torch.from_numpy(s["mean"]).float(), torch.from_numpy(s["std"]).float()
 
 
+# Used assistive AI to generate code for building the DataLoader; verified it is what we wanted before applying.
 def make_loader(x, y, batch_size, shuffle, device, seed=0):
     g = torch.Generator().manual_seed(seed)
     return DataLoader(TensorDataset(x, y), batch_size=batch_size, shuffle=shuffle, generator=g,

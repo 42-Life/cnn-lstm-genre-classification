@@ -48,6 +48,7 @@ RESUME_DEFAULTS = {"train_fraction": 1.0}   # runs started before a setting exis
 
 
 def parse_args(argv=None):
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=["cnn", "lstm", "crnn"])
     ap.add_argument("--data_dir", default="data/spectrograms")
@@ -90,6 +91,7 @@ def balanced_subset(y, fraction, seed=0):
     return torch.from_numpy(np.sort(np.concatenate(keep)))
 
 
+# Used assistive AI to generate code for atomic checkpoint saving (write a temp file, then rename); verified it is what we wanted before applying.
 def atomic_save(obj, path):
     """Write to a temp file, then rename, so a disconnect mid-save never corrupts a checkpoint."""
     tmp = Path(str(path) + ".tmp")
@@ -128,6 +130,7 @@ def train(args):
 
     # ---- model and optimizer ----
     model = build_model(args.model, n_classes=n_classes, **args.model_kwargs).to(device)
+    # Used assistive AI to generate code for the AdamW optimizer, ReduceLROnPlateau scheduler, gradient scaler and loss setup; verified it is what we wanted before applying.
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="min", factor=args.lr_factor,
                                                        patience=args.lr_patience)
@@ -146,6 +149,7 @@ def train(args):
         if diff:
             raise SystemExit(f"{run_dir} was started with different settings {diff}. "
                              "Use --overwrite or a different --run_name.")
+        # Used assistive AI to generate code for restoring model / optimizer / scheduler / scaler state from a checkpoint; verified it is what we wanted before applying.
         state = torch.load(run_dir / "last.pt", map_location=device, weights_only=False)
         model.load_state_dict(state["model"])
         opt.load_state_dict(state["opt"])
@@ -166,6 +170,7 @@ def train(args):
         train_loader.generator.manual_seed(args.seed * 1000 + epoch)
         torch.manual_seed(args.seed * 1000 + epoch)
 
+        # Used assistive AI to generate code for the standard mixed-precision training loop (autocast, gradient scaling, gradient clipping, running loss / accuracy); verified it is what we wanted before applying.
         model.train()
         transform.train()
         t0 = time.time()
@@ -192,6 +197,7 @@ def train(args):
         val = basic_metrics(val_logits, val_y, n_classes)
         sched.step(val["loss"])
 
+        # Used assistive AI to generate code for best-checkpoint saving and early-stopping bookkeeping; verified it is what we wanted before applying.
         improved = val["loss"] < best_loss - 1e-4
         if improved:
             best_loss, best_epoch, bad_epochs = val["loss"], epoch, 0

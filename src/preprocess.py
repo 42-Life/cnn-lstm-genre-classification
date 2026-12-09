@@ -57,6 +57,7 @@ GTZAN_FOLDERS = {"hiphop": "Hip-Hop", "pop": "Pop", "rock": "Rock"}  # overlap w
 # --------------------------------------------------------------------------
 # Core: one audio file -> one log-mel spectrogram
 # --------------------------------------------------------------------------
+# Used assistive AI to generate code for the librosa audio -> log-mel spectrogram conversion; verified it is what we wanted before applying.
 def audio_to_logmel(path):
     """Return (array, None) on success or (None, reason) on failure.
 
@@ -123,6 +124,7 @@ def check_params(out_dir):
 # --------------------------------------------------------------------------
 # Sharded, resumable processing
 # --------------------------------------------------------------------------
+# Used assistive AI to generate code for parallel, resumable shard processing; verified it is what we wanted before applying.
 def process_items(items, shard_dir, prefix, n_jobs):
     """items: list of (id, path, label). Writes one .npz per SHARD_SIZE items."""
     shard_dir.mkdir(parents=True, exist_ok=True)
@@ -149,6 +151,7 @@ def process_items(items, shard_dir, prefix, n_jobs):
         os.replace(tmp, shard_path)
 
 
+# Used assistive AI to generate code for merging shards into one memory-mapped array; verified it is what we wanted before applying.
 def merge_shards(shard_dir, prefix, out_dir, name):
     """Combine shards into {name}_x/y/ids.npy. Returns list of (id, reason) for dropped files."""
     paths = sorted(shard_dir.glob(f"{prefix}_*.npz"))
@@ -176,6 +179,7 @@ def merge_shards(shard_dir, prefix, out_dir, name):
     return failed
 
 
+# Used assistive AI to generate code for the chunked per-mel-bin mean / std computation; verified it is what we wanted before applying.
 def compute_stats(x_path):
     """Per-mel-bin mean/std over all frames of the TRAIN split (computed in chunks)."""
     x = np.load(x_path, mmap_mode="r")
@@ -192,6 +196,7 @@ def compute_stats(x_path):
     return mean.astype(np.float32), np.maximum(std, 1e-6).astype(np.float32)
 
 
+# Used assistive AI to generate code for printing per-genre clip counts; verified it is what we wanted before applying.
 def report(out_dir, name, genre_names):
     y = np.load(out_dir / f"{name}_y.npy")
     counts = np.bincount(y, minlength=len(genre_names))
@@ -269,6 +274,7 @@ def run_gtzan(args, out_dir):
 
 
 def main():
+    # Used assistive AI to generate code for the command-line argument parsing; verified it is what we wanted before applying.
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", choices=["fma", "gtzan"], required=True)
     ap.add_argument("--raw_dir", default="data/raw")
